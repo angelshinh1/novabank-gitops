@@ -1,0 +1,44 @@
+# kube-prometheus-stack values for the NovaBank PoC (Minikube)
+fullnameOverride: kps
+
+# Keep the alert list clean: only NovaBank's own rules
+defaultRules:
+  create: false
+
+# Control-plane parts Minikube does not expose
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+nodeExporter:
+  enabled: false
+
+grafana:
+  adminPassword: novabank-admin
+
+alertmanager:
+  enabled: true          # default config, "null" receiver
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    additionalScrapeConfigs:
+      # Task 3: Argo CD application controller (app metrics) and API server
+      - job_name: argocd-application-controller
+        static_configs:
+          - targets: ["argocd-metrics.argocd.svc:8082"]
+      - job_name: argocd-server
+        static_configs:
+          - targets: ["argocd-server-metrics.argocd.svc:8083"]
+      # Task 6: Argo Rollouts controller
+      - job_name: argo-rollouts
+        static_configs:
+          - targets: ["argo-rollouts-metrics.argo-rollouts.svc:8090"]

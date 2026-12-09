@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argo-rollouts-rules
+  namespace: monitoring
+spec:
+  groups:
+    - name: argo-rollouts-recording
+      rules:
+        # Basic canary has no traffic router, so weight = share of pods on the new version
+        - record: rollout_status_canary_weight
+          expr: |
+            100 * max by (namespace, name) (rollout_info_replicas_updated)
+              / max by (namespace, name) (rollout_info_replicas_desired)
+        # Current phase of each AnalysisRun (Running, Successful, Failed...)
+        - record: analysis_run_status
+          expr: max by (namespace, name, phase) (analysis_run_phase) == 1

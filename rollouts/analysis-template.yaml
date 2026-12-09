@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: payments-pods-ready
+  namespace: novabank-rollouts
+spec:
+  metrics:
+    - name: ready-canary-pods
+      interval: 10s
+      count: 3
+      failureLimit: 1
+      successCondition: result[0] >= 1
+      provider:
+        prometheus:
+          address: http://kps-prometheus.monitoring.svc:9090
+          query: |
+            sum(kube_pod_status_ready{namespace="novabank-rollouts", condition="true", pod=~"payments-canary-.*"})

@@ -1,0 +1,27 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-labels
+  annotations:
+    policies.kyverno.io/title: Require Ownership Labels
+    policies.kyverno.io/category: NovaBank Governance
+    policies.kyverno.io/severity: medium
+spec:
+  background: true
+  rules:
+    - name: check-app-and-team-labels
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - "novabank*"
+      validate:
+        failureAction: Enforce
+        message: "NovaBank policy: the labels app.kubernetes.io/name and team are required."
+        pattern:
+          metadata:
+            labels:
+              app.kubernetes.io/name: "?*"
+              team: "?*"

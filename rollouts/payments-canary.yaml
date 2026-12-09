@@ -1,0 +1,72 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: payments-canary
+  namespace: novabank-rollouts
+  labels:
+    app.kubernetes.io/name: payments-canary
+    team: payments
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payments-canary
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: payments-canary
+        team: payments
+    spec:
+      containers:
+        - name: payments
+          image: argoproj/rollouts-demo:blue
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+  strategy:
+    canary:
+      steps:
+        - setWeight: 20
+        - pause: {}
+        - setWeight: 40
+        - analysis:
+            templates:
+              - templateName: payments-pods-ready
+        - pause: {duration: 30s}
+        - setWeight: 60
+        - pause: {duration: 30s}
+        - setWeight: 80
+        - pause: {duration: 30s}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-canary
+  namespace: novabank-rollouts
+  labels:
+    app.kubernetes.io/name: payments-canary
+    team: payments
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: payments-canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
